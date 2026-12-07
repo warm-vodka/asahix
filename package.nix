@@ -12,15 +12,15 @@ let
     inherit stdenv lib;
 
     pname = "linux-asahi";
-    version = "7.3.6-fairydust";
-    modDirVersion = "7.3.6-fairydust";
+    version = "7.3.8-fairydust";
+    modDirVersion = "7.3.8-fairydust";
     extraMeta.branch = "7.3";
 
     src = fetchFromGitHub {
       owner = "AsahiLinux";
       repo = "linux";
-      rev = "9a061483cf323c684afd3a23aa2a98f978fdb939";
-      hash = "sha256-wBQPObg1zGzpVf3uvhugOeryaCNJT7zX4ImsK2UMyXo=";
+      rev = "db9cdf3dbac359ab05efc0acb7e9745e076a0de5";
+      hash = "sha256-5gs1Fnz3TtQblmdj29zX1cvjpUDbjJZh6bOshGq/zvo=";
     };
 
     kernelPatches = [
