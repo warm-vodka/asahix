@@ -50,11 +50,22 @@ jobs:
         if: steps.resolve.outputs.update == 'true'
         id: bump
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           TIP="${{ steps.resolve.outputs.tip }}"
 
-          VER_BASE=$(curl -fsSL "https://raw.githubusercontent.com/AsahiLinux/linux/${TIP}/Makefile" \
+          # Fetch the commit over git instead of codeload.github.com, which
+          # rate-limits archive downloads (HTTP 429) from shared runner IPs.
+          WORK=$(mktemp -d)
+          git init -q "${WORK}/linux"
+          AUTH=$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 -w0)
+          git -C "${WORK}/linux" \
+            -c http.extraHeader="AUTHORIZATION: basic ${AUTH}" \
+            fetch -q --depth=1 https://github.com/AsahiLinux/linux.git "${TIP}"
+
+          VER_BASE=$(git -C "${WORK}/linux" show FETCH_HEAD:Makefile \
             | awk '/^VERSION *=/{v=$3} /^PATCHLEVEL *=/{p=$3} /^SUBLEVEL *=/{s=$3} END{print v "." p "." s}')
           if ! [[ ${VER_BASE} =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "can't parse kernel version: ${VER_BASE}" >&2
@@ -64,8 +75,9 @@ jobs:
           BRANCH="${VER_BASE%.*}"
           echo "version=${VER}" >> "$GITHUB_OUTPUT"
 
-          HASH32=$(nix-prefetch-url --unpack "https://github.com/AsahiLinux/linux/archive/${TIP}.tar.gz" 2>/dev/null)
-          SRI=$(nix hash to-sri --type sha256 "${HASH32}")
+          # Build the archive locally and hash it the same way fetchFromGitHub does.
+          git -C "${WORK}/linux" archive --format=tar FETCH_HEAD | gzip > "${WORK}/linux.tar.gz"
+          SRI=$(nix store prefetch-file --unpack --json "file://${WORK}/linux.tar.gz" | jq -r '.hash')
           if ! [[ ${SRI} =~ ^sha256- ]]; then
             echo "unexpected hash: ${SRI}" >&2
             exit 1
