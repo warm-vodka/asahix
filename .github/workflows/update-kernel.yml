@@ -75,7 +75,7 @@ jobs:
           BRANCH="${VER_BASE%.*}"
           echo "version=${VER}" >> "$GITHUB_OUTPUT"
 
-          # Build the archive locally and hash it the same way fetchFromGitHub does.
+          # Build the archive locally and hash its unpacked tree, matching fetchgit's hash.
           git -C "${WORK}/linux" archive --format=tar FETCH_HEAD | gzip > "${WORK}/linux.tar.gz"
           SRI=$(nix store prefetch-file --unpack --json "file://${WORK}/linux.tar.gz" | jq -r '.hash')
           if ! [[ ${SRI} =~ ^sha256- ]]; then

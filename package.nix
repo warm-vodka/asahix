@@ -3,7 +3,7 @@
   stdenv,
   buildLinux,
   linuxPackagesFor,
-  fetchFromGitHub,
+  fetchgit,
 }:
 let
   # "Asahi config" values mirror apple-silicon-support/packages/linux-asahi/default.nix
@@ -16,11 +16,13 @@ let
     modDirVersion = "7.3.10-fairydust";
     extraMeta.branch = "7.3";
 
-    src = fetchFromGitHub {
-      owner = "AsahiLinux";
-      repo = "linux";
+    # Fetch over git rather than codeload.github.com, which rate-limits
+    # archive downloads (HTTP 429) from shared CI runner IPs.
+    src = fetchgit {
+      url = "https://github.com/AsahiLinux/linux.git";
       rev = "31f16a7e405993631cefda7a90e7c902f105b5f5";
       hash = "sha256-FEE6avgsWqFVTn75AePl//XuWR3QcAuFaz0jvU6ZEaw=";
+      fetchSubmodules = false;
     };
 
     kernelPatches = [
